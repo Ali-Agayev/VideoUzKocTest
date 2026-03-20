@@ -206,7 +206,7 @@ def get_models():
         _cropper = Cropper(crop_cfg=c_cfg)
     return _wrapper, _cropper
 
-def process_video(i_b64, v_b64, options=None, job=None):
+def process_video(i_b64, v_b64, options=None, job=None, check_cancelled=None):
     job_id = job.get("id") if job else "local"
     update_job_status(job_id, "processing", progress=5)
     
@@ -341,6 +341,9 @@ def process_video(i_b64, v_b64, options=None, job=None):
             # 1. PURE PYTORCH GPU INFERENCE LOOP
             print(f"[PROCESS] Running High-Speed GPU Inference for {len(I_d_lst)} frames...")
             for i in range(len(I_d_lst)):
+                if check_cancelled and check_cancelled():
+                    raise Exception("Job cancelled by user")
+                
                 x_d_i_info = x_d_info_lst[i]
                 
                 # --- FACE SWAP MOTION TRANSFER & SMART STRETCH ---

@@ -46,7 +46,7 @@ class AIService:
         options.pop('on_job_started', None) 
             
         def _run():
-            return process_video(i_b64, v_b64, options=options)
+            return process_video(i_b64, v_b64, options=options, check_cancelled=kwargs.get('check_cancelled'))
             
         result = await asyncio.to_thread(_run)
         

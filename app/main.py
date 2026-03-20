@@ -381,8 +381,24 @@ async def generate(
 
 @app.get("/history")
 async def get_history():
-    """Local mode: return empty history"""
-    return []
+    """Local mode: return history from local job store"""
+    try:
+        jobs = []
+        import glob
+        import json
+        job_files = glob.glob(os.path.join("storage/jobs", "*.json"))
+        # Load most recent 50 jobs
+        for path in sorted(job_files, key=os.path.getmtime, reverse=True)[:50]:
+            try:
+                with open(path, "r", encoding='utf-8') as f:
+                    job_data = json.load(f)
+                    jobs.append(job_data)
+            except:
+                continue
+        return jobs
+    except Exception as e:
+        print(f"[ERROR] get_history failed: {e}")
+        return []
 
 @app.get("/status/{job_id}")
 async def get_status(job_id: str):

@@ -1,23 +1,19 @@
 import React, { useState, useEffect } from 'react'
 import { Clock, Download, Info, Play, AlertTriangle } from 'lucide-react'
 import axios from 'axios'
-import { useAuth } from '../context/AuthContext'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
 export default function History() {
-    const { user } = useAuth()
+    // const { user } = useAuth() // Local mode: no auth
     const [generations, setGenerations] = useState([])
     const [isLoading, setIsLoading] = useState(true)
 
     useEffect(() => {
         const fetchHistory = async () => {
-            if (!user) return
             try {
-                const token = await user.getIdToken()
-                const response = await axios.get(`${API_BASE}/history`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                })
+                // Local mode: fetch without token
+                const response = await axios.get(`${API_BASE}/history`)
                 setGenerations(response.data)
             } catch (error) {
                 console.error('Fetch history failed:', error)
@@ -27,7 +23,7 @@ export default function History() {
         }
 
         fetchHistory()
-    }, [user])
+    }, [])
 
     const formatDate = (dateStr) => {
         if (!dateStr) return ''
