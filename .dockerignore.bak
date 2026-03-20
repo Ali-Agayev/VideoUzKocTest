@@ -1,0 +1,74 @@
+# Large Directories
+storage/
+ai-service/
+app/utils/liveportrait_src/pretrained_weights/
+
+# Logs
+debug_response.json
+*.log
+
+# Version Control
+.git/
+.github/
+.gitignore
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Jupyter Notebooks
+.ipynb_checkpoints
+*.ipynb
+
+# Model Weights
+weights/
+checkpoints/
+models/
+*.pth
+*.pt
+*.onnx
+*.safetensors
+*.ckpt
+
+# Temporary Files
+temp/
+tmp/
+logs/
+*.log
+
+# Media Files (Don't bake generated videos into image)
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.webm
+*.png
+*.jpg
+*.jpeg
+*.gif
+
+# Node/Frontend
+node_modules/
+frontend-react/
+
+# IDEs
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Other
+coverage/
+build/
+dist/
+*.egg-info/
+manifest

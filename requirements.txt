@@ -1,0 +1,18 @@
+# Minimal requirement list for the Web API Server (FastAPI + Firebase Gateway)
+# Deploys in 10 seconds, 0% ML Models.
+
+fastapi
+uvicorn
+python-multipart
+requests
+aiofiles
+firebase-admin
+pydantic-settings
+python-dotenv
+apscheduler
+
+# Video pre-processing via system ffmpeg
+ffmpeg-python==0.2.0
+
+# Queue system
+redis

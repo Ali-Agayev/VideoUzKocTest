@@ -1,0 +1,16 @@
+# Minimal Test Dockerfile for RunPod
+FROM python:3.10-slim
+
+WORKDIR /app
+
+# Install only runpod
+RUN pip install --no-cache-dir runpod
+
+# Copy test handler
+COPY test_handler.py handler.py
+
+# Expose port (optional, RunPod handles this)
+EXPOSE 8000
+
+# Run handler
+CMD ["python", "handler.py"]

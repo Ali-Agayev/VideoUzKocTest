@@ -1,0 +1,42 @@
+# We MUST use the RunPod PyTorch image because 'python-slim' lacks critical CUDA OS libraries
+# causing the worker to silently fail to initialize, leaving jobs perpetually in the Queue.
+# To bypass the 10GB Disk Quota, everything is smashed into one extremely clean layer.
+FROM runpod/pytorch:2.2.0-py3.10-cuda12.1.1-devel-ubuntu22.04
+
+WORKDIR /app
+
+# Copy requirements and install in a single flattened layer to save image space
+COPY requirements-runpod.txt .
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    ffmpeg \
+    libgl1-mesa-glx \
+    libglib2.0-0 \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/* && \
+    pip install --no-cache-dir -r requirements-runpod.txt && \
+    pip install --no-cache-dir onnx==1.16.1 onnxruntime-gpu==1.18.0 scikit-image==0.24.0 && \
+    rm -rf /root/.cache/pip && \
+    find / -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
+
+# Copy application code
+COPY app ./app
+# --- SYMLINK FIX FOR LIVEPORTRAIT (RESTORED) ---
+RUN mkdir -p /app/app/utils/liveportrait_src/pretrained_weights && \
+    ln -s /app/app/models/checkpoints/liveportrait /app/app/utils/liveportrait_src/pretrained_weights/liveportrait && \
+    ln -s /app/app/models/checkpoints/insightface /app/app/utils/liveportrait_src/pretrained_weights/insightface || true
+
+# Copy handler and startup script (start.sh MUST be LF-encoded for Linux)
+COPY handler.py .
+COPY start.sh .
+RUN chmod +x start.sh
+
+# Set environment variables
+ENV PYTHONPATH="/app:/app/app:/app/app/utils/liveportrait_src"
+ENV PYTHONUNBUFFERED=1
+
+# Expose port (Internal)
+EXPOSE 8000
+
+# nvidia_entrypoint.sh (base image) always calls /app/start.sh
+CMD ["/bin/sh", "/app/start.sh"]

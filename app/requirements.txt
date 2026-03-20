@@ -1,0 +1,15 @@
+# Core FastAPI
+fastapi
+uvicorn[standard]
+python-multipart
+
+# Firebase
+firebase-admin
+
+# Configuration
+pydantic
+pydantic-settings
+python-dotenv
+
+# Basic utilities
+aiofiles

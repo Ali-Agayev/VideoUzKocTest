@@ -1,0 +1,13 @@
+.git
+.github
+__pycache__
+*.pyc
+temp/
+README.md
+RUNPOD_FIX_LOG.md
+SESSION_SUMMARY.md
+ARCHITECTURE_GUIDE.md
+.env*
+node_modules/
+frontend-react/
+app/models/checkpoints/
