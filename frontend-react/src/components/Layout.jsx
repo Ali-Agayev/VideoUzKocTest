@@ -1,12 +1,10 @@
 import React, { useState } from 'react'
 import { Outlet, useNavigate, useLocation } from 'react-router-dom'
-import { Video, LayoutDashboard, History, CreditCard, LogOut, Menu, X } from 'lucide-react'
-import { useAuth } from '../context/AuthContext'
+import { Video, LayoutDashboard, History, LogOut, Menu, X } from 'lucide-react'
 
 export default function Layout() {
     const navigate = useNavigate()
     const location = useLocation()
-    const { isGuest, credits, logout } = useAuth()
     const [sidebarOpen, setSidebarOpen] = useState(false)
 
     const isActive = (path) => location.pathname === path
@@ -60,46 +58,10 @@ export default function Layout() {
                         active={isActive('/history')}
                         onClick={() => { navigate('/history'); closeSidebar(); }}
                     />
-                    <NavItem
-                        icon={<CreditCard size={20} />}
-                        label="Pricing"
-                        active={isActive('/pricing')}
-                        onClick={() => { navigate('/pricing'); closeSidebar(); }}
-                    />
                 </nav>
 
                 <div className="p-4 mt-auto">
-                    <div className="glass rounded-2xl p-4 border-violet-500/20 bg-violet-500/5">
-                        <div className="text-sm text-slate-400 mb-2">Your Balance</div>
-                        <div className="text-lg font-bold text-white flex items-center gap-2">
-                            {credits} {credits === 1 ? 'Credit' : 'Credits'}
-                        </div>
-                        {isGuest ? (
-                            <button
-                                onClick={() => { navigate('/register'); closeSidebar(); }}
-                                className="mt-3 w-full py-2 rounded-lg bg-violet-600 text-white text-xs font-semibold hover:bg-violet-500 transition-all"
-                            >
-                                Sign Up for Credits
-                            </button>
-                        ) : (
-                            <button
-                                onClick={() => { navigate('/pricing'); closeSidebar(); }}
-                                className="mt-3 w-full py-2 rounded-lg bg-violet-600/20 text-violet-300 text-xs font-semibold hover:bg-violet-600/30 transition-all"
-                            >
-                                Add Credits
-                            </button>
-                        )}
-                    </div>
-
-                    {!isGuest && (
-                        <button
-                            onClick={() => { logout(); navigate('/login'); closeSidebar(); }}
-                            className="mt-4 w-full flex items-center justify-center gap-2 py-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/5 transition-all text-sm"
-                        >
-                            <LogOut size={16} />
-                            Sign Out
-                        </button>
-                    )}
+                    <div className="text-sm text-slate-500 font-medium text-center mb-4 uppercase tracking-widest bg-white/5 py-2 rounded-xl">Local Mode</div>
                 </div>
             </aside>
 
@@ -110,25 +72,15 @@ export default function Layout() {
                     <div>
                         <h1 className="text-xl font-semibold text-white">
                             {location.pathname === '/dashboard' ? 'Create New Video' :
-                                location.pathname === '/pricing' ? 'Pricing Plans' :
-                                    location.pathname === '/history' ? 'Generation History' : 'VideoUzKoc'}
+                                location.pathname === '/history' ? 'Generation History' : 'VideoUzKoc'}
                         </h1>
                     </div>
                     <div className="flex items-center gap-4">
-                        {isGuest ? (
-                            <button
-                                onClick={() => navigate('/login')}
-                                className="px-4 py-2 rounded-lg bg-violet-600 text-white text-sm font-semibold hover:bg-violet-500 transition-all"
-                            >
-                                Sign In
-                            </button>
-                        ) : (
                             <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-violet-600 to-fuchsia-600 p-[2px]">
                                 <div className="w-full h-full rounded-full bg-slate-900 border-2 border-slate-950 flex items-center justify-center">
-                                    <span className="text-xs font-bold">JD</span>
+                                    <span className="text-xs font-bold">LCL</span>
                                 </div>
                             </div>
-                        )}
                     </div>
                 </header>
 

@@ -15,9 +15,6 @@ from typing import Dict, Optional, List
 import shutil
 import logging
 import asyncio
-import firebase_admin
-from firebase_admin import credentials, auth, firestore
-import json
 
 # OpenAI Integration
 try:
@@ -98,36 +95,10 @@ async def analyze_alignment_openai(image_path: str, video_path: str) -> str:
         print(f"[REDACTED LOG] OpenAI alignment check failed: {str(e)}")
         return None
 
-# Initialize Firebase Admin SDK
-if not firebase_admin._apps:
-    # Try to load from environment variable first (for production)
-    service_account_key = os.getenv('FIREBASE_SERVICE_ACCOUNT_KEY')
-    
-    if service_account_key:
-        # Parse JSON from environment variable
-        try:
-            cred_dict = json.loads(service_account_key)
-            cred = credentials.Certificate(cred_dict)
-            print("[INFO] Firebase initialized from environment variable")
-        except json.JSONDecodeError as e:
-            print(f"[ERROR] Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY: {e}")
-            raise
-    else:
-        # Fallback to local file (for development)
-        if os.path.exists("serviceAccountKey.json"):
-            cred = credentials.Certificate("serviceAccountKey.json")
-            print("[INFO] Firebase initialized from local file")
-        else:
-            cred = None
-            print("[CRITICAL] Firebase credentials missing! The app will start but database features will fail.")
-    
-    if cred:
-        options = {
-            'storageBucket': os.getenv('FIREBASE_STORAGE_BUCKET', 'videouzkoc.firebasestorage.app')
-        }
-        firebase_admin.initialize_app(cred, options)
-
-db = firestore.client() if cred else None
+# LOCAL MODE: Firebase disabled
+db = None
+cred = None
+print("[INFO] Running in LOCAL MODE - Firebase is disabled.")
 
 from app.core.config import get_settings
 from app.core.queue import queue_manager
@@ -224,33 +195,10 @@ async def validate_file_size(file: UploadFile):
             raise HTTPException(status_code=413, detail="Fayl ox bykdr (Max 100MB).")
     await file.seek(0) # Reset file pointer to the beginning for subsequent reads
 
+# LOCAL MODE: No authentication required
 async def get_current_user(authorization: str = Header(None)):
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Invalid authentication credentials")
-    
-    token = authorization.split("Bearer ")[1]
-    try:
-        decoded_token = auth.verify_id_token(token)
-        uid = decoded_token['uid']
-        
-        user_ref = db.collection('users').document(uid)
-        user_doc = user_ref.get()
-        
-        if not user_doc.exists:
-             user_ref.set({
-                 'uid': uid,
-                 'email': decoded_token.get('email', ''),
-                 'credits': 3,
-                 'createdAt': firestore.SERVER_TIMESTAMP
-             })
-             return {"uid": uid, "credits": 3}
-        
-        user_data = user_doc.to_dict()
-        return user_data
-        
-    except Exception as e:
-        logging.error(f"Authentication error: {str(e)}")
-        raise HTTPException(status_code=401, detail="Invalid token")
+    """Local mode: always returns a mock user with unlimited credits"""
+    return {"uid": "local-user", "credits": 9999, "email": "local@localhost"}
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
@@ -364,9 +312,7 @@ async def generate(
 ):
     await check_rate_limit(request)
     
-    # Check credits
-    if user.get('credits', 0) < 1:
-        raise HTTPException(status_code=402, detail="Insufficient credits")
+    # No credit check in local mode
 
     # Parse bbox if provided
     parsed_bbox = None
@@ -415,14 +361,7 @@ async def generate(
             updated_at=now
         )
         
-        # Deduct credit (optimistic)
-        try:
-            user_ref = db.collection('users').document(user['uid'])
-            user_ref.update({'credits': firestore.Increment(-1)})
-        except Exception as e:
-            logging.error(f"Failed to deduct credit: {str(e)}")
-
-        # Queue-ya göndər
+        # Queue job
         queue_manager.enqueue_job(job)
         
         return {"job_id": job_id}
@@ -441,33 +380,9 @@ async def generate(
         )
 
 @app.get("/history")
-async def get_history(user: dict = Depends(get_current_user)):
-    """Fetch user's generation history from Firestore"""
-    try:
-        generations_ref = db.collection('generations')
-        query = generations_ref.where('userId', '==', user['uid']).order_by('createdAt', direction=firestore.Query.DESCENDING).limit(50)
-        docs = query.stream()
-        
-        history = []
-        for doc in docs:
-            data = doc.to_dict()
-            # Convert timestamp to ISO string for JSON
-            if 'createdAt' in data and data['createdAt']:
-                try:
-                    data['createdAt'] = data['createdAt'].isoformat()
-                except:
-                    pass
-            if 'completedAt' in data and data['completedAt']:
-                try:
-                    data['completedAt'] = data['completedAt'].isoformat()
-                except:
-                    pass
-            history.append(data)
-            
-        return history
-    except Exception as e:
-        print(f"[REDACTED LOG] History fetch error: {str(e)}")
-        raise HTTPException(status_code=500, detail="Failed to fetch history")
+async def get_history():
+    """Local mode: return empty history"""
+    return []
 
 @app.get("/status/{job_id}")
 async def get_status(job_id: str):
@@ -480,38 +395,17 @@ async def get_status(job_id: str):
 async def cancel_job(job_id: str):
     job = queue_manager.get_job(job_id)
     if not job:
-        # Check Firebase just in case it escaped local queue (e.g. restart)
-        try:
-            db.collection("jobs").document(job_id).update({
-                "status": "cancelled",
-                "updatedAt": firestore.SERVER_TIMESTAMP
-            })
-            return {"status": "cancelled"}
-        except:
-            raise HTTPException(status_code=404, detail="Job tapılmadı.")
+        raise HTTPException(status_code=404, detail="Job tapılmadı.")
     
-    # Kill on RunPod if it was handed off
+    # Cancel local processing
     if job.external_id:
         try:
             from app.services.ai_service import ai_service
             await ai_service.cancel_on_runpod(job.external_id)
-            print(f"[INFO] Cancelled RunPod job: {job.external_id}")
         except Exception as e:
-            print(f"[WARN] RunPod cancel failed: {e}")
+            print(f"[WARN] Local cancel failed: {e}")
 
-    # Update local status
     queue_manager.update_job_status(job_id, JobStatus.CANCELLED)
-    
-    # Update Firebase for frontend monitoring
-    try:
-        db.collection("jobs").document(job_id).set({
-            "status": "cancelled",
-            "progress": 0,
-            "updatedAt": firestore.SERVER_TIMESTAMP
-        }, merge=True)
-    except Exception as e:
-        print(f"[WARN] Firebase sync error during cancel: {e}")
-
     return {"status": "cancelled"}
 
 @app.get("/result/{job_id}")

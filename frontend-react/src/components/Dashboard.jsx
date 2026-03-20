@@ -2,14 +2,12 @@ import React, { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Upload, Video, Image as ImageIcon, Sparkles, Mic2, PlayCircle, Info, Loader2, X } from 'lucide-react'
 import axios from 'axios'
-import { useAuth } from '../context/AuthContext'
 import { useGeneration } from '../context/GenerationContext'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
 export default function Dashboard() {
     const navigate = useNavigate()
-    const { isGuest, user } = useAuth()
     const {
         srcFile, setSrcFile,
         drivingFile, setDrivingFile,
@@ -80,42 +78,21 @@ export default function Dashboard() {
     const handleGenerate = async () => {
         if (!srcFile || !drivingFile) return
 
-        // Redirect guests to registration
-        if (isGuest) {
-            navigate('/register?redirect=generate')
-            return
-        }
-
-        // Check if user has credits
-        if (user && user.credits <= 0) {
-            alert('Kreditiniz bitib! Davam etmək üçün paket alın.')
-            navigate('/pricing')
-            return
-        }
-
         setIsUploading(true)
 
         try {
-            // Get ID token
-            const token = await user.getIdToken()
-            const authHeaders = { 'Authorization': `Bearer ${token}` }
-
             // 1. Upload Source File
             const srcFormData = new FormData()
             srcFormData.append('file', srcFile) // Backend expects 'file'
 
             const uploadEndpoint = srcFile.type.startsWith('video') ? '/upload/video' : '/upload/image'
-            const srcResponse = await axios.post(`${API_BASE}${uploadEndpoint}`, srcFormData, {
-                headers: { ...authHeaders }
-            })
+            const srcResponse = await axios.post(`${API_BASE}${uploadEndpoint}`, srcFormData)
             const imageId = srcResponse.data.image_id || srcResponse.data.video_id
 
             // 2. Upload Driving Video
             const drvFormData = new FormData()
             drvFormData.append('file', drivingFile)
-            const drvResponse = await axios.post(`${API_BASE}/upload/video`, drvFormData, {
-                headers: { ...authHeaders }
-            })
+            const drvResponse = await axios.post(`${API_BASE}/upload/video`, drvFormData)
             const videoId = drvResponse.data.video_id
 
             // 3. Call Generate
@@ -129,7 +106,6 @@ export default function Dashboard() {
 
             // image_id and video_id must be query params based on backend signature
             const response = await axios.post(`${API_BASE}/generate`, generateFormData, {
-                headers: { ...authHeaders },
                 params: {
                     image_id: imageId,
                     video_id: videoId
